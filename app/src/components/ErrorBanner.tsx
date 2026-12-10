@@ -21,7 +21,7 @@ export function friendlyErrorMessage(error: unknown): string {
     lower.includes("load failed") ||
     lower.includes("timed out")
   ) {
-    return "Could not connect to the server. The database may be paused, or check your internet connection.";
+    return "Couldn't connect. Check your internet connection and try again.";
   }
   if (lower.includes("jwt expired") || lower.includes("auth token") || lower.includes("unauthorized")) {
     return "Your session has expired. Try signing out and back in.";
