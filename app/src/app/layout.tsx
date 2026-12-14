@@ -33,9 +33,13 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${outfit.variable} font-sans antialiased`}>
         <ServiceWorkerRegistration />
-        <ErrorBoundary>
-          <AuthGate>{children}</AuthGate>
-        </ErrorBoundary>
+        {/* Phone-width column, centered on larger screens. 480px is wider than
+            any phone, so this only changes the layout on tablets and desktops. */}
+        <div className="mx-auto w-full max-w-[480px]">
+          <ErrorBoundary>
+            <AuthGate>{children}</AuthGate>
+          </ErrorBoundary>
+        </div>
       </body>
     </html>
   );
