@@ -26,7 +26,7 @@ Seasons are easier to feel than phase names, and they make the cycle wheel reada
 ## Design decisions
 
 - **Day 1 is the first day of light flow or heavier.** Spotting is logged, but doesn't start a new cycle. Telling the two apart is the trickiest part of tracking, so the rule is explicit.
-- **Predictions use a rolling average** of your recent cycles, with a default of 27 days until there's enough data.
+- **Predictions use a rolling average** of your recent cycles, with a default of 28 days until there's enough data.
 - **Two history views:** a calendar for the overview, a timeline for reading back notes.
 - **One account, no sign-up flow.** It's built for a single person, and the database only returns your own rows.
 

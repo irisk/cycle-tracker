@@ -7,6 +7,8 @@ import CycleWheel from "./CycleWheel";
 import PhaseGlyph from "./PhaseGlyph";
 import {
   getCurrentPhase,
+  getCycleDay,
+  getNextPeriod,
   getSeasonName,
   PHASES,
   toDateKey,
@@ -26,7 +28,7 @@ import ErrorBanner, { friendlyErrorMessage } from "@/components/ErrorBanner";
  * - Days until next period
  */
 export default function Dashboard() {
-  const [cycleDay, setCycleDay] = useState<number | null>(null);
+  const [cycleStart, setCycleStart] = useState<string | null>(null);
   const [cycleLength, setCycleLength] = useState(28);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -34,22 +36,12 @@ export default function Dashboard() {
   function loadData() {
     setLoading(true);
     setFetchError(null);
-    setCycleDay(null);
+    setCycleStart(null);
 
     getAllFlowLogs()
       .then((logs) => {
-        const avgLength = calculateAverageCycleLength(logs);
-        setCycleLength(avgLength);
-
-        const day1 = detectCycleDay1(logs);
-        if (day1) {
-          const today = new Date();
-          const start = new Date(day1 + "T00:00:00");
-          const diffDays = Math.floor(
-            (today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
-          );
-          setCycleDay(diffDays + 1);
-        }
+        setCycleLength(calculateAverageCycleLength(logs));
+        setCycleStart(detectCycleDay1(logs));
       })
       .catch((err) => setFetchError(friendlyErrorMessage(err)))
       .finally(() => setLoading(false));
@@ -72,7 +64,7 @@ export default function Dashboard() {
   }
 
   // Empty state: no data yet
-  if (cycleDay === null) {
+  if (cycleStart === null) {
     return (
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center gap-4 rounded-[20px] bg-bg-card p-8 shadow-sm">
@@ -91,17 +83,17 @@ export default function Dashboard() {
     );
   }
 
-  const daysUntilPeriod = cycleLength - cycleDay;
+  const todayKey = toDateKey(new Date());
+  const cycleDay = getCycleDay(todayKey, cycleStart);
+  const nextPeriod = getNextPeriod(cycleStart, cycleLength, todayKey);
   const phase = getCurrentPhase(cycleDay, cycleLength);
   const seasonName = getSeasonName(phase.season);
 
   // Predicted date for next period
-  const nextPeriodDate = new Date();
-  nextPeriodDate.setDate(nextPeriodDate.getDate() + daysUntilPeriod);
-  const nextPeriodLabel = nextPeriodDate.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+  const nextPeriodLabel = new Date(nextPeriod.date + "T00:00:00").toLocaleDateString(
+    "en-US",
+    { month: "short", day: "numeric" }
+  );
 
   // Legend items
   const legend = [
@@ -160,8 +152,8 @@ export default function Dashboard() {
             Next period in
           </span>
           <span className="text-[22px] font-semibold tracking-tight text-text-primary">
-            {daysUntilPeriod > 0
-              ? `${daysUntilPeriod} days · ${nextPeriodLabel}`
+            {nextPeriod.daysUntil > 0
+              ? `${nextPeriod.daysUntil} ${nextPeriod.daysUntil === 1 ? "day" : "days"} · ${nextPeriodLabel}`
               : "any day now"}
           </span>
         </div>

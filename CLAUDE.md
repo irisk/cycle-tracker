@@ -126,13 +126,16 @@ Custom SVG icons keyed by season: `<PhaseGlyph season="autumn" size={36} />`. Us
 - Code: v1 functional — all 3 pages wired to Supabase with real data
 - Auth: login gate with email/password (single user, account created in Supabase Dashboard)
 - Database: `daily_logs` table with RLS, upsert on `(user_id, date)`, auto-updated `updated_at`
-- Cycle detection: client-side — detects Day 1 from flow data, computes average cycle length (default 27 days)
+- Cycle detection: client-side — detects Day 1 from flow data, computes average cycle length (default 28 days, kept between 20 and 45)
 - Deployed on Vercel (auto-deploy from GitHub)
 
 ## Gotchas
 
 - Cycle day 1 = first real flow (not spotting)
 - `toDateKey()` uses local time (not UTC) — timezone date-shift fix, don't revert to UTC
+- **All cycle date math lives in `lib/cycle.ts`**, not in components. Use `getCycleDay()` and `getNextPeriod()`. Never floor a millisecond difference to get days: the spring clock change makes that a day short.
+- Tests: `npm test` in `app/` (Vitest, `lib/cycle.test.ts`, fixed to Amsterdam time). Run them after any change to `cycle.ts`. Test dates are invented; never paste real logs.
+- Vitest is on v3 on purpose: v4 crashed npm 10's installer, and v5 needs newer `@types/node` (Dec 2026).
 - `lib/constants.ts`: shared FLOW_COLORS/HEX/LABELS/OPTIONS + FlowIntensity type (single source of truth for flow styling)
 - Cycle wheel: colored band ring (pie slices masked with inner circle), dark dot position marker
 - History view: calendar grid + timeline with toggle (both kept)

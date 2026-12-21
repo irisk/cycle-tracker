@@ -93,11 +93,41 @@ export function toDateKey(date: Date): string {
 const MERGE_WINDOW_DAYS = 3;
 const MIN_CYCLE_GAP_DAYS = 14;
 
-/** Returns the number of days between two YYYY-MM-DD date strings. */
+// Averages are kept within this range, so a logging gap that looks like a
+// 90-day "cycle" doesn't distort the dashboard or the predictions.
+const MIN_CYCLE_LENGTH = 20;
+const MAX_CYCLE_LENGTH = 45;
+
+/**
+ * Returns the number of days between two YYYY-MM-DD date strings.
+ *
+ * Rounds instead of flooring: the day the clocks go forward has 23 hours,
+ * so flooring would lose a day.
+ */
 function daysBetween(a: string, b: string): number {
   const da = new Date(a + "T00:00:00");
   const db = new Date(b + "T00:00:00");
   return Math.round((db.getTime() - da.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Cycle day for a date, where Day 1 is the cycle's start date.
+ */
+export function getCycleDay(dateKey: string, cycleStart: string): number {
+  return daysBetween(cycleStart, dateKey) + 1;
+}
+
+/**
+ * When the next period is expected, seen from `todayKey`.
+ * `daysUntil` is 0 on the day itself and negative when the period is late.
+ */
+export function getNextPeriod(
+  cycleStart: string,
+  cycleLength: number,
+  todayKey: string
+): { date: string; daysUntil: number } {
+  const date = addDays(cycleStart, cycleLength);
+  return { date, daysUntil: daysBetween(todayKey, date) };
 }
 
 const isPeriodFlow = (flow: string) =>
@@ -123,7 +153,8 @@ export function detectCycleDay1(
  *
  * "Completed" means we have two consecutive Day 1 dates to measure between.
  * Uses only recent cycles so the prediction adapts if cycle length changes.
- * Falls back to 28 if fewer than 2 completed cycles exist.
+ * Falls back to 28 until there is at least 1 completed cycle.
+ * The result is kept between MIN_CYCLE_LENGTH and MAX_CYCLE_LENGTH.
  */
 export function calculateAverageCycleLength(
   logs: { date: string; flow: string }[]
@@ -140,7 +171,8 @@ export function calculateAverageCycleLength(
 
   // Use the 3 most recent
   const recent = lengths.slice(-3);
-  return Math.round(recent.reduce((sum, n) => sum + n, 0) / recent.length);
+  const average = Math.round(recent.reduce((sum, n) => sum + n, 0) / recent.length);
+  return Math.min(Math.max(average, MIN_CYCLE_LENGTH), MAX_CYCLE_LENGTH);
 }
 
 /**
@@ -198,7 +230,7 @@ export interface PredictionWindow {
 /**
  * Project future period and ovulation windows based on cycle history.
  *
- * Requires at least 2 completed cycles (so we have a real average).
+ * Requires at least 1 completed cycle (so we have a real average).
  * Projects forward from the most recent Day 1 by repeating the average
  * cycle length. Returns date windows for the next `cyclesAhead` cycles.
  */
@@ -210,9 +242,8 @@ export function predictFuturePeriods(
   // Need at least 2 starts = 1 completed cycle for a meaningful average
   if (starts.length < 2) return [];
 
-  // Clamp to biologically realistic ranges to avoid garbage predictions
-  // from irregular data (e.g., logging gaps creating a 90-day "cycle")
-  const avgLength = Math.min(Math.max(calculateAverageCycleLength(logs), 20), 45);
+  const avgLength = calculateAverageCycleLength(logs);
+  // Keep the duration realistic when the logs are irregular
   const avgDuration = Math.min(Math.max(calculateAveragePeriodDuration(logs), 2), 8);
   const lastStart = starts[starts.length - 1];
 

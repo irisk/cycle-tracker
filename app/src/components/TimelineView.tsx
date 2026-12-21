@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import {
   getCurrentPhase,
+  getCycleDay,
   getSeasonName,
   detectAllCycleStarts,
   calculateAverageCycleLength,
@@ -12,16 +13,6 @@ import { getRecentLogs, getAllFlowLogs } from "@/lib/daily-logs";
 import type { DailyLog } from "@/lib/daily-logs";
 import { FLOW_HEX, FLOW_LABELS } from "@/lib/constants";
 import ErrorBanner, { friendlyErrorMessage } from "@/components/ErrorBanner";
-
-/**
- * Compute cycle day for a given date relative to a cycle start date.
- */
-function getCycleDay(dateStr: string, cycleStartDate: string): number {
-  const date = new Date(dateStr + "T00:00:00");
-  const start = new Date(cycleStartDate + "T00:00:00");
-  const diffMs = date.getTime() - start.getTime();
-  return Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
-}
 
 /**
  * Find the cycle start date that applies to a given entry date.
